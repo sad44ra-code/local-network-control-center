@@ -75,29 +75,51 @@ say "LNCC installer · user=$TARGET_USER uid=$TARGET_UID group=$TARGET_GROUP${DR
 [[ $DRY_RUN -eq 1 ]] && warn "DRY RUN: no changes will be made."
 
 if [[ -r /etc/os-release ]]; then . /etc/os-release; else ID=unknown; fi
-if [[ "${ID:-}" != "arch" ]]; then
-  warn "This project targets Arch Linux (detected: ${ID:-unknown}). Continuing, but package steps may not apply."
+if [[ "${ID:-}" != "arch" && "${ID_LIKE:-}" != *arch* ]]; then
+  warn "Arch Linux is the primary target (detected: ${ID:-unknown}). Installing best-effort on this systemd Linux."
 fi
 
 # ---------------------------------------------------------------- dependencies
-REQUIRED_PKGS=(hostapd dnsmasq iw nftables iproute2 networkmanager hwdata xdg-utils libnotify)
-MISSING=()
-for pkg in "${REQUIRED_PKGS[@]}"; do
-  pacman -Q "$pkg" >/dev/null 2>&1 || MISSING+=("$pkg")
-done
-if ((${#MISSING[@]})); then
-  say "Missing packages: ${MISSING[*]}"
-  if confirm "Install them with pacman?"; then
-    if [[ $ASSUME_YES -eq 1 ]]; then
-      run_root pacman -S --needed --noconfirm "${MISSING[@]}"
+if command -v pacman >/dev/null 2>&1; then
+  PKG_MGR=pacman
+  REQUIRED_PKGS=(hostapd dnsmasq iw nftables iproute2 networkmanager hwdata xdg-utils libnotify)
+  pkg_installed() { pacman -Q "$1" >/dev/null 2>&1; }
+  install_pkgs() {
+    if [[ $ASSUME_YES -eq 1 ]]; then run_root pacman -S --needed --noconfirm "$@"
+    else run_root pacman -S --needed "$@"; fi
+  }
+elif command -v apt-get >/dev/null 2>&1; then
+  PKG_MGR=apt
+  REQUIRED_PKGS=(hostapd dnsmasq iw nftables iproute2 network-manager hwdata xdg-utils libnotify-bin)
+  pkg_installed() { dpkg -s "$1" >/dev/null 2>&1; }
+  install_pkgs() {
+    run_root apt-get update
+    run_root env DEBIAN_FRONTEND=noninteractive apt-get install -y "$@"
+  }
+elif command -v dnf >/dev/null 2>&1; then
+  PKG_MGR=dnf
+  REQUIRED_PKGS=(hostapd dnsmasq iw nftables iproute NetworkManager hwdata xdg-utils libnotify)
+  pkg_installed() { rpm -q "$1" >/dev/null 2>&1; }
+  install_pkgs() { run_root dnf install -y "$@"; }
+else
+  PKG_MGR=none
+  warn "No supported package manager (pacman/apt/dnf). Install these yourself: hostapd dnsmasq iw nftables iproute2 NetworkManager hwdata xdg-utils libnotify"
+fi
+if [[ $PKG_MGR != none ]]; then
+  MISSING=()
+  for pkg in "${REQUIRED_PKGS[@]}"; do
+    pkg_installed "$pkg" || MISSING+=("$pkg")
+  done
+  if ((${#MISSING[@]})); then
+    say "Missing packages (${PKG_MGR}): ${MISSING[*]}"
+    if confirm "Install them with ${PKG_MGR}?"; then
+      install_pkgs "${MISSING[@]}"
     else
-      run_root pacman -S --needed "${MISSING[@]}"
+      warn "Continuing without them; hotspot/Hiddify features may be unavailable until installed."
     fi
-  else
-    warn "Continuing without them; hotspot/Hiddify features may be unavailable until installed."
   fi
 fi
-command -v python3 >/dev/null || die "python3 is required (pacman -S python)"
+command -v python3 >/dev/null || die "python3 is required (install it with your package manager)"
 command -v systemctl >/dev/null || die "systemd is required"
 
 # --------------------------------------------------------------------- backup

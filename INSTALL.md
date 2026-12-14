@@ -14,15 +14,21 @@ route, Hiddify, hotspot hardware, modem bridging, rollback and uninstall.
 
 ### Software (installed by `scripts/install.sh`)
 
-| Package | Purpose |
-|---|---|
-| `python` (3.11+) | backend |
-| `hostapd`, `dnsmasq`, `iw` | Wi-Fi AP + DHCP/DNS |
-| `nftables`, `iproute2` | firewall, addresses, routing |
-| `networkmanager` | existing network management (never reconfigured permanently) |
-| `hwdata` | IEEE OUI vendor database |
-| `xdg-utils`, `libnotify` | desktop launcher |
-| `python-fastapi`, `python-uvicorn`, `python-jinja2`, `python-qrcode`, `python-multipart` | installed inside `/opt/lncc/venv` from PyPI, not system-wide |
+| Package | Purpose | Arch | Debian/Ubuntu | Fedora |
+|---|---|---|---|---|
+| `python` (3.11+) | backend | `python` | `python3` | `python3` |
+| `hostapd`, `dnsmasq`, `iw` | Wi-Fi AP + DHCP/DNS | same | same | same |
+| `nftables`, `iproute2` | firewall, addresses, routing | `nftables`, `iproute2` | `nftables`, `iproute2` | `nftables`, `iproute` |
+| NetworkManager | existing network management (never reconfigured permanently) | `networkmanager` | `network-manager` | `NetworkManager` |
+| `hwdata` | IEEE OUI vendor database | `hwdata` | `hwdata` | `hwdata` |
+| desktop helpers | launcher and notifications | `xdg-utils`, `libnotify` | `xdg-utils`, `libnotify-bin` | `xdg-utils`, `libnotify` |
+| Python web libraries | `fastapi`, `uvicorn`, `jinja2`, `qrcode`, `multipart` | in `/opt/lncc/venv` from PyPI | same | same |
+
+`scripts/install.sh` detects `pacman`, `apt-get` or `dnf` and installs the right
+names automatically. Arch Linux is the tested target; on other systemd
+distributions the backend works, but the desktop menu entry and KDE-specific
+polish may differ. Windows and macOS are not supported: LNCC reads Linux
+kernel interfaces (`/sys`, `/proc`, `iw`) and runs systemd services.
 
 ### Hardware
 
@@ -50,7 +56,8 @@ cd local-network-control-center
 ./scripts/install.sh
 ```
 
-This works on Arch Linux and Arch-based distributions. On **Omarchy**
+This works on Arch Linux and Arch-based distributions, and on Debian/Ubuntu or
+Fedora (the script switches to `apt-get` or `dnf` for the system packages). On **Omarchy**
 (Arch + Hyprland) the same commands apply; Omarchy uses NetworkManager, so use
 `nmtui` / `omarchy network` instead of the KDE applet for Wi-Fi profiles.
 

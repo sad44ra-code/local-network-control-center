@@ -104,8 +104,20 @@ Prebuilt packages are on the [Releases](https://github.com/sad44ra-code/local-ne
 | [local-network-control-center-1.2.0.zip](https://github.com/sad44ra-code/local-network-control-center/releases/latest/download/local-network-control-center-1.2.0.zip) | Full source install: unzip, then run `./scripts/install.sh` |
 
 A SHA-256 checksum is published next to each file on the release page.
-LNCC targets **Arch Linux** (KDE Plasma, or Hyprland/Omarchy); it is not packaged
-for other operating systems.
+
+### Platform support
+
+LNCC talks directly to the Linux kernel (`/sys`, `/proc`, `iw`, nftables) and
+systemd, so it runs on Linux only:
+
+| Platform | Status | Notes |
+|---|---|---|
+| Arch Linux, Omarchy (KDE Plasma, Hyprland) | Full support | Primary target; AppImage and `install.sh` are tested here |
+| Debian, Ubuntu, Fedora and other systemd distributions | Backend support | `install.sh` installs dependencies with `apt` or `dnf`; desktop menu entry may differ |
+| Windows, macOS | Not supported | No `/sys`, `iw` or systemd; a native `.exe` could not monitor your network |
+
+On a non-Arch distribution, run `./scripts/install.sh` as your desktop user and
+review the steps it prints before confirming.
 
 ### Install (Arch Linux)
 
@@ -208,6 +220,8 @@ sudo lncc set-password
 ```
 
 داشبورد به‌طور پیش‌فرض روی `http://127.0.0.1:8787/` در دسترس است. راهنمای کامل در `INSTALL.md`.
+
+**روی توزیع‌های دیگر لینوکس** (Debian/Ubuntu/Fedora): همین `install.sh` وابستگی‌ها را با `apt` یا `dnf` نصب می‌کند. ویندوز و مک پشتیبانی نمی‌شوند، چون LNCC مستقیم با هسته لینوکس و systemd کار می‌کند و یک فایل `.exe` واقعی نمی‌تواند شبکه شما را ببیند.
 
 ### حریم خصوصی و امنیت
 
