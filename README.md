@@ -1,12 +1,40 @@
-# Local Network Control Center (LNCC)
+<p align="center">
+  <img src="assets/lncc.svg" width="110" alt="LNCC logo">
+</p>
 
-[![CI](https://github.com/sad44ra-code/local-network-control-center/actions/workflows/ci.yml/badge.svg)](https://github.com/sad44ra-code/local-network-control-center/actions/workflows/ci.yml)
+<h1 align="center">Local Network Control Center (LNCC)</h1>
 
-**A local-first home network dashboard for Arch Linux + KDE Plasma.**
-When Filtering Bypass Mode is active the project is also branded **IranHotspotGuard**.
+<p align="center">
+  <a href="https://github.com/sad44ra-code/local-network-control-center/actions/workflows/ci.yml"><img src="https://github.com/sad44ra-code/local-network-control-center/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/sad44ra-code/local-network-control-center/releases"><img src="https://img.shields.io/github/v/release/sad44ra-code/local-network-control-center?style=flat-square" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/sad44ra-code/local-network-control-center?style=flat-square" alt="License"></a>
+  <img src="https://img.shields.io/badge/platform-Arch%20Linux-1793d1?style=flat-square" alt="Arch Linux">
+  <img src="https://img.shields.io/badge/python-3.11%2B-3776ab?style=flat-square" alt="Python 3.11+">
+</p>
+
+<p align="center"><b>A local-first home network dashboard for Arch Linux + KDE Plasma.</b></p>
+<p align="center">When Filtering Bypass Mode is active the project is also branded <b>IranHotspotGuard</b>.</p>
 
 No cloud account. No telemetry. No packet interception. Everything is measured
 from the machine you run it on.
+
+---
+
+## Screenshots
+
+Real captures from the dashboard running on this machine.
+
+| Dashboard | Devices |
+|---|---|
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Devices](docs/screenshots/devices.png) |
+
+| Hotspot | Bypass Mode |
+|---|---|
+| ![Hotspot](docs/screenshots/hotspot.png) | ![Bypass Mode](docs/screenshots/bypass.png) |
+
+| Security | Settings |
+|---|---|
+| ![Security](docs/screenshots/security.png) | ![Settings](docs/screenshots/settings.png) |
 
 ---
 
@@ -66,10 +94,23 @@ adapter that supports **AP + station concurrently** – one adapter cannot
 reliably receive internet and broadcast a hotspot at the same time. LNCC checks
 this and refuses to start instead of pretending.
 
+### Download
+
+Prebuilt packages are on the [Releases](https://github.com/sad44ra-code/local-network-control-center/releases) page:
+
+| Package | Use it for |
+|---|---|
+| [LNCC-1.2.0-x86_64.AppImage](https://github.com/sad44ra-code/local-network-control-center/releases/latest/download/LNCC-1.2.0-x86_64.AppImage) | Single-file installer and launcher: `chmod +x LNCC-1.2.0-x86_64.AppImage && ./LNCC-1.2.0-x86_64.AppImage` |
+| [local-network-control-center-1.2.0.zip](https://github.com/sad44ra-code/local-network-control-center/releases/latest/download/local-network-control-center-1.2.0.zip) | Full source install: unzip, then run `./scripts/install.sh` |
+
+A SHA-256 checksum is published next to each file on the release page.
+LNCC targets **Arch Linux** (KDE Plasma, or Hyprland/Omarchy); it is not packaged
+for other operating systems.
+
 ### Install (Arch Linux)
 
 ```bash
-git clone <your-repo> local-network-control-center
+git clone https://github.com/sad44ra-code/local-network-control-center.git
 cd local-network-control-center
 ./scripts/install.sh            # run as your desktop user; sudo is used for system steps
 ```
@@ -154,7 +195,7 @@ MIT.
 ### نصب در Arch Linux
 
 ```bash
-git clone <your-repo> local-network-control-center
+git clone https://github.com/sad44ra-code/local-network-control-center.git
 cd local-network-control-center
 ./scripts/install.sh
 ```

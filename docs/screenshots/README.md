@@ -1,20 +1,16 @@
 # Screenshots
 
-No screenshots are bundled with the repository, because none were fabricated.
+Real captures from the dashboard running on this machine (English UI, dark theme):
 
-Add real captures here (PNG/WebP, dark theme, both English and Persian) when the
-dashboard is running:
+- `dashboard.png` – live network status
+- `devices.png` – device inventory
+- `hotspot.png` – hotspot control
+- `bypass.png` – Filtering Bypass Mode
+- `security.png` – security center
+- `settings.png` – settings
 
-- `dashboard-en.png` / `dashboard-fa.png`
-- `devices.png`
-- `hotspot.png`
-- `bypass.png`
-- `security.png`
+They are referenced from the top-level `README.md`.
 
-Then reference them from the README:
-
-```markdown
-![Dashboard](docs/screenshots/dashboard-en.png)
-```
-
-Persian screenshots are especially useful to show the RTL layout.
+If you run the dashboard with the Persian UI, add RTL captures here too
+(for example `dashboard-fa.png`) and reference them from the README. Do not
+fabricate screenshots.
