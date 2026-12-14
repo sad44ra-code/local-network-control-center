@@ -308,6 +308,8 @@
   "route_direct_active": "ترافیک هات‌اسپات از VPN عبور نمی‌کند (مستقیم)",
   "vpn_path_hiddify": "تونل Hiddify دسکتاپ شناسایی شد",
   "vpn_path_none": "هیچ تونل VPN شناسایی نشد",
+  "auto_fallback_active": "بازگشت خودکار فعال است (VPN در دسترس نبود)",
+  "vpn_unhealthy": "مسیر VPN مشکل دارد",
   "vpn_via_desktop_title": "VPN از طریق اپلیکیشن Hiddify دسکتاپ فعال است",
   "vpn_via_desktop_note": "LNCC نمی‌تواند آن اپلیکیشن را کنترل کند، اما می‌تواند ترافیک کاربران هات‌اسپات را به تونل آن بفرستد. با کلید مسیر زیر، VPN را برای کاربران هات‌اسپات روشن یا خاموش کنید.",
   "vpn_desktop_active": "VPN فعال (Hiddify دسکتاپ)",

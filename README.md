@@ -106,7 +106,7 @@ python -m venv .venv && .venv/bin/pip install -e '.[dev]'
 .venv/bin/python -m pytest
 ```
 
-83 tests cover configuration validation, password hashing, session/CSRF,
+86 tests cover configuration validation, password hashing, session/CSRF,
 nftables script generation and injection rejection, counter parsing, hotspot
 credential storage, Hiddify subscription parsing, device merging, the database,
 rate computation, helper operations and the HTTP API.

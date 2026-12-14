@@ -323,6 +323,63 @@ class PidWritingRunner(FakeRunner):
         return result
 
 
+def test_vpn_watchdog_falls_back_and_recovers(config, monkeypatch, tmp_path):
+    manager = make_manager(config)
+    manager.VPN_STATE_FILE = tmp_path / "vpn-watchdog.json"
+    manager.ROUTE_MODE_FILE = tmp_path / "hotspot-route-mode"
+    manager.ROUTE_MODE_FILE.write_text("vpn\n")
+    monkeypatch.setattr(manager, "_proxy_mark", lambda: "0x2023")
+    monkeypatch.setattr(manager, "detect_nm_wifi", lambda: {
+        "mode": "AP", "connection": "Hotspot", "interface": "wlan0",
+        "ssid": "Test", "security": "wpa2", "channel": 1,
+    })
+
+    # Two consecutive failures -> direct fallback.
+    first = manager._vpn_watchdog(probe=False)
+    assert first["action"] == "none"
+    second = manager._vpn_watchdog(probe=False)
+    assert second["action"] == "fallback_direct"
+    assert manager.ROUTE_MODE_FILE.read_text().strip() == "direct"
+    state = manager._read_json(manager.VPN_STATE_FILE)
+    assert state["auto_fallback"] is True
+
+    # Three healthy probes -> restore VPN.
+    assert manager._vpn_watchdog(probe=True)["action"] == "none"
+    assert manager._vpn_watchdog(probe=True)["action"] == "none"
+    third = manager._vpn_watchdog(probe=True)
+    assert third["action"] == "restored_vpn"
+    assert manager.ROUTE_MODE_FILE.read_text().strip() == "vpn"
+    assert manager._read_json(manager.VPN_STATE_FILE)["auto_fallback"] is False
+
+
+def test_vpn_watchdog_never_overrides_manual_direct(config, monkeypatch, tmp_path):
+    manager = make_manager(config)
+    manager.VPN_STATE_FILE = tmp_path / "vpn-watchdog.json"
+    manager.ROUTE_MODE_FILE = tmp_path / "hotspot-route-mode"
+    manager.ROUTE_MODE_FILE.write_text("direct\n")
+    monkeypatch.setattr(manager, "_proxy_mark", lambda: "0x2023")
+    monkeypatch.setattr(manager, "detect_nm_wifi", lambda: {
+        "mode": "AP", "connection": "Hotspot", "interface": "wlan0",
+        "ssid": "Test", "security": "wpa2", "channel": 1,
+    })
+    for _ in range(5):
+        manager._vpn_watchdog(probe=True)
+    assert manager.ROUTE_MODE_FILE.read_text().strip() == "direct"
+
+
+def test_vpn_probe_real_command_construction(config):
+    from lncc.helper.runner import CommandResult
+    runner = FakeRunner({
+        ("ip", "rule"): CommandResult([], 0,
+            "9000: from all fwmark 0x2024/0x2027 goto 9002\n"
+            "9001: from all fwmark 0x2023/0x2027 lookup 2022\n", ""),
+        ("ip", "route", "show", "table", "2022"): CommandResult([], 0,
+            "default via 172.19.0.2 dev tun0\n", ""),
+    })
+    manager = make_manager(config, runner=runner)
+    assert manager._proxy_mark() == "0x2023"
+
+
 def test_hotspot_lifecycle_with_fakes(config):
     runner = PidWritingRunner()
     manager = HotspotManager(

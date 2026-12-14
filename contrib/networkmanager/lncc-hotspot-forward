@@ -1,0 +1,42 @@
+#!/bin/bash
+# Narrowly scoped Docker FORWARD compatibility for the NetworkManager hotspot.
+# Docker sets the FORWARD policy to drop; these two tagged rules let the
+# hotspot forward to the Ethernet upstream and back, and nothing else.
+#
+# usage: lncc-hotspot-forward [ensure|remove|status]
+set -u
+ACTION="${1:-ensure}"
+IFACE="wlp0s20u1"
+UPSTREAM="enp3s0"
+
+if ! iptables -n -L DOCKER-USER >/dev/null 2>&1; then
+  exit 0
+fi
+
+add_rule() {
+  iptables -C DOCKER-USER "$@" 2>/dev/null || iptables -I DOCKER-USER 1 "$@"
+}
+del_rule() {
+  while iptables -D DOCKER-USER "$@" 2>/dev/null; do :; done
+}
+
+remove_rules() {
+  del_rule -i "$IFACE" -o "$UPSTREAM" -m comment --comment "lncc:nm-hotspot" -j ACCEPT
+  del_rule -i "$UPSTREAM" -o "$IFACE" -m conntrack --ctstate ESTABLISHED,RELATED \
+    -m comment --comment "lncc:nm-hotspot" -j ACCEPT
+}
+
+case "$ACTION" in
+  ensure)
+    if iw dev "$IFACE" info 2>/dev/null | grep -q 'type AP'; then
+      add_rule -i "$IFACE" -o "$UPSTREAM" -m comment --comment "lncc:nm-hotspot" -j ACCEPT
+      add_rule -i "$UPSTREAM" -o "$IFACE" -m conntrack --ctstate ESTABLISHED,RELATED \
+        -m comment --comment "lncc:nm-hotspot" -j ACCEPT
+    else
+      remove_rules
+    fi
+    ;;
+  remove) remove_rules ;;
+  status) iptables -v -S DOCKER-USER | grep 'lncc:nm-hotspot' || true ;;
+  *) echo "usage: $0 [ensure|remove|status]" >&2; exit 2 ;;
+esac

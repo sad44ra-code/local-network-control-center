@@ -24,6 +24,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versioning: SemVer.
   `GITHUB-PUBLISHING.md`.
 - Single-file AppImage installer/launcher (`packaging/appimage/`,
   `scripts/build-appimage.sh`, `docs/APPIMAGE.md`) for Arch-based systems.
+- VPN watchdog with automatic fallback: if the VPN path stops answering, the
+  hotspot route switches to direct until the tunnel is healthy again
+  (hysteresis: 2 failures / 3 successes), with state shown in the UI.
+- NetworkManager dispatcher hook that re-applies the scoped Docker forwarding
+  rules immediately when the AP or upstream interface changes, instead of
+  waiting for the periodic timer.
+- Optional NetworkManager integration files under `contrib/networkmanager/`
+  (LAN-first switching, Docker forwarding, self-healing timer).
+
+### Fixed
+
+- Hotspot clients could lose internet after a hotspot restart or reboot
+  because the Docker `FORWARD` accept rules were re-applied late (or not at
+  all). They are now restored synchronously and persist across restarts.
 
 ### Changed
 
@@ -33,7 +47,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versioning: SemVer.
 
 ### Verified
 
-- 83 automated tests pass.
+- 86 automated tests pass.
 - Real API calls confirmed the desktop-tunnel bypass start/stop and the
   hotspot route switch (nft table created/removed) on the reference machine.
 
@@ -97,7 +111,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versioning: SemVer.
   duplicate-instance protection and stop/restart actions.
 - Installer/uninstaller scripts with backups and dry-run, packaging script,
   example configurations, bilingual README, INSTALL, ARCHITECTURE, SECURITY docs.
-- Test suite (83 tests) for critical backend, helper, firewall, database,
+- Test suite (80 tests) for critical backend, helper, firewall, database,
   security and API behavior.
 
 ### Verified on this machine

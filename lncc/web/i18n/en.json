@@ -308,6 +308,8 @@
   "route_direct_active": "Hotspot clients bypass the VPN (direct)",
   "vpn_path_hiddify": "Hiddify desktop tunnel detected",
   "vpn_path_none": "No VPN tunnel detected",
+  "auto_fallback_active": "automatic fallback active (VPN was unreachable)",
+  "vpn_unhealthy": "VPN path is failing",
   "vpn_via_desktop_title": "VPN is active via the Hiddify desktop app",
   "vpn_via_desktop_note": "LNCC cannot control that app, but it can route hotspot clients into its tunnel. Use the route switch below to turn the VPN on or off for hotspot clients.",
   "vpn_desktop_active": "VPN active (Hiddify desktop)",

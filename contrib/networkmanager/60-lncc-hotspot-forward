@@ -1,0 +1,18 @@
+#!/bin/bash
+# Keep the hotspot forwarding rules in sync immediately when the AP or the
+# upstream interface changes. Runs as root from NetworkManager.
+#
+# This is the fast path; lncc-lan-priority.timer is the periodic safety net.
+IFACE="${1:-}"
+ACTION="${2:-}"
+case "$ACTION" in
+    up|down|connectivity-change) ;;
+    *) exit 0 ;;
+esac
+case "$IFACE" in
+    wlp*|enp3s0|*) ;;
+esac
+if [ -x /usr/local/bin/lncc-hotspot-forward ]; then
+    /usr/local/bin/lncc-hotspot-forward ensure >/dev/null 2>&1 || true
+fi
+exit 0

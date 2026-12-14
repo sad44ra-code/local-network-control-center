@@ -22,7 +22,9 @@
     pillEl.innerHTML = `<span class="dot"></span>${escapeHtml(direct ? t("route_direct") : t("route_via_vpn"))}`;
     const path = routeMode.vpn_path === "hiddify_desktop" ? t("vpn_path_hiddify")
       : routeMode.vpn_path === "none" ? t("vpn_path_none") : (routeMode.vpn_path || "—");
-    $("#route-mode-text").textContent = `${direct ? t("route_direct_active") : t("route_vpn_active")} · ${path}`;
+    const watchdog = routeMode.auto_fallback ? ` · ${t("auto_fallback_active")}`
+      : routeMode.vpn_healthy === false ? ` · ${t("vpn_unhealthy")}` : "";
+    $("#route-mode-text").textContent = `${direct ? t("route_direct_active") : t("route_vpn_active")} · ${path}${watchdog}`;
     ["#route-mode-vpn", "#route-mode-direct"].forEach((sel) => { const b = $(sel); if (b) b.disabled = false; });
     $("#route-mode-vpn")?.classList.toggle("primary", !direct);
     $("#route-mode-direct")?.classList.toggle("primary", direct);

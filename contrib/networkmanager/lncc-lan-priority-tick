@@ -1,0 +1,6 @@
+#!/bin/bash
+# Re-run the LAN-first / Wi-Fi-fallback / hotspot reconciliation.
+# Also keeps the narrowly scoped Docker FORWARD compatibility rules in sync.
+# Used by lncc-lan-priority.timer.
+/usr/local/bin/lncc-hotspot-forward ensure || true
+exec /etc/NetworkManager/dispatcher.d/50-lan-priority enp3s0 connectivity-change

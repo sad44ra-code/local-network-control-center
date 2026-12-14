@@ -1,0 +1,135 @@
+#!/bin/bash
+# LAN-first networking with USB Wi-Fi fallback and an Ethernet-gated hotspot.
+# Contains no credentials. Keeps Ethernet preferred, Wi-Fi as fallback, and
+# lets the single Wi-Fi radio run an AP only while Ethernet provides internet.
+#
+# Manual override: `touch /run/nm-lan-priority.hold` to keep this script out
+# of the way (e.g. while testing the hotspot by hand).
+
+set -u
+IFACE="${1:-}"
+ACTION="${2:-}"
+ETH="enp3s0"
+WIFI_CON="Svdra"
+HOTSPOT="Hotspot"
+HOLD=/run/nm-lan-priority.hold
+START_COOLDOWN=60
+
+log() { logger -t nm-lan-priority -- "$*"; }
+
+# Only react to the physical Ethernet/Wi-Fi devices and connectivity changes.
+case "$ACTION" in
+    up|down)
+        case "$IFACE" in
+            "$ETH"|wlp*) ;;
+            *) exit 0 ;;
+        esac
+        ;;
+    connectivity-change) ;;
+    *) exit 0 ;;
+esac
+
+[ -e "$HOLD" ] && { log "hold file present; skipping"; exit 0; }
+
+# Ethernet must be connected, own the default route and reach the internet.
+# Retries a few times because dispatcher events can fire while DHCP is settling.
+eth_has_internet() {
+    nmcli -t -f DEVICE,STATE device status 2>/dev/null | grep -qx "${ETH}:connected" || return 1
+    ip route show default dev "$ETH" 2>/dev/null | grep -q . || return 1
+    local i
+    for i in 1 2 3 4 5; do
+        if ping -n -q -c1 -W2 -I "$ETH" 1.1.1.1 >/dev/null 2>&1 || \
+           ping -n -q -c1 -W2 -I "$ETH" 9.9.9.9 >/dev/null 2>&1; then
+            return 0
+        fi
+        sleep 2
+    done
+    return 1
+}
+
+wifi_iface() {
+    nmcli -t -f DEVICE,TYPE device status 2>/dev/null | awk -F: '$2=="wifi"{print $1; exit}'
+}
+
+# Name of the connection currently holding the Wi-Fi radio ("--" if none).
+wifi_conn() {
+    nmcli -t -f DEVICE,TYPE,CONNECTION device status 2>/dev/null \
+        | awk -F: '$2=="wifi" && $3!="--" {print $3; exit}'
+}
+
+client_active() { [ "$(wifi_conn)" = "$WIFI_CON" ]; }
+
+# True whenever the Wi-Fi radio is running in AP mode, no matter which
+# profile (ours or one created by KDE/NetworkManager) started the hotspot.
+hotspot_active() {
+    local dev
+    dev="$(wifi_iface)"
+    [ -n "$dev" ] || return 1
+    [ "$(iw dev "$dev" info 2>/dev/null | awk '$1=="type"{print $2}')" = "AP" ]
+}
+
+wifi_stop() {
+    local dev conn
+    dev="$(wifi_iface)"
+    conn="$(wifi_conn)"
+    [ -n "$dev" ] || return 0
+    [ "$conn" = "$WIFI_CON" ] || return 0
+    log "Ethernet confirmed working; deactivating Wi-Fi client ($dev)"
+    nmcli device disconnect "$dev" >/dev/null 2>&1
+}
+
+wifi_start() {
+    hotspot_active && return 0
+    client_active && return 0
+    local now last
+    now="$(date +%s)"
+    last="$(cat /run/nm-lan-priority.last-start 2>/dev/null || echo 0)"
+    [ $((now - last)) -lt "$START_COOLDOWN" ] && return 0
+    echo "$now" > /run/nm-lan-priority.last-start
+    log "Ethernet unavailable; activating Wi-Fi client ($WIFI_CON)"
+    nmcli --wait 30 connection up "$WIFI_CON" >/dev/null 2>&1
+}
+
+hotspot_start() {
+    [ -f /etc/NetworkManager/system-connections/Hotspot.nmconnection ] || return 0
+    hotspot_active && return 0
+    log "Ethernet confirmed working; activating hotspot ($HOTSPOT)"
+    nmcli --wait 30 connection up "$HOTSPOT" >/dev/null 2>&1
+}
+
+hotspot_stop() {
+    hotspot_active || return 0
+    local conn
+    conn="$(wifi_conn)"
+    [ -n "$conn" ] || return 0
+    log "Ethernet unavailable; deactivating hotspot ($conn)"
+    nmcli connection down "$conn" >/dev/null 2>&1
+}
+
+# Serialize runs instead of dropping overlapping events, then reconcile.
+exec 9>/run/nm-lan-priority.lock
+flock -w 45 9 || exit 0
+
+sleep 1
+if [ "$IFACE" = "$ETH" ] || [ "$ACTION" = "connectivity-change" ]; then
+    # Ethernet / connectivity event: reconcile client and hotspot together.
+    if eth_has_internet; then
+        wifi_stop
+        hotspot_start
+    else
+        hotspot_stop
+        wifi_start
+    fi
+else
+    # Wi-Fi device event: only manage the client fallback, never fight an AP.
+    if eth_has_internet; then
+        wifi_stop
+    else
+        # If the hotspot holds the radio while Ethernet is gone, hand the
+        # radio back to the client so internet recovery still works.
+        hotspot_stop
+        wifi_start
+    fi
+fi
+
+exit 0

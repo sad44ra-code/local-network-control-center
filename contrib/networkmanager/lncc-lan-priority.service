@@ -1,0 +1,9 @@
+[Unit]
+Description=Reconcile LNCC LAN-first networking and hotspot
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/lncc-lan-priority-tick
+Nice=10

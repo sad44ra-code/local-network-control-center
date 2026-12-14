@@ -21,6 +21,7 @@ import re
 import secrets
 import shutil
 import signal
+import socket
 import string
 import time
 from collections.abc import Callable, Iterator
@@ -1099,8 +1100,11 @@ class HotspotManager:
         applied = self.runner.run(["nft", "list", "table", "inet", "lncc_route"], timeout=5).ok
         tun = self.runner.run(["ip", "route", "show", "table", "2022"], timeout=5)
         vpn_path = "hiddify_desktop" if (tun.ok and "default" in tun.stdout) else "none"
+        watchdog = self._read_json(self.VPN_STATE_FILE)
         return {"mode": mode, "applied": applied, "direct_mark": self._direct_mark(),
-                "vpn_path": vpn_path}
+                "vpn_path": vpn_path,
+                "auto_fallback": bool(watchdog.get("auto_fallback", False)),
+                "vpn_healthy": watchdog.get("last_probe_ok")}
 
     def _apply_route_mode(self) -> None:
         info = self.route_mode()
@@ -1135,7 +1139,7 @@ class HotspotManager:
         else:
             self.runner.run(["nft", "delete", "table", "inet", "lncc_route"], timeout=10)
 
-    def set_route_mode(self, mode: str) -> dict[str, Any]:
+    def set_route_mode(self, mode: str, manual: bool = True) -> dict[str, Any]:
         if mode not in ("vpn", "direct"):
             raise HotspotError("invalid_mode", "mode must be 'vpn' or 'direct'")
         self.ROUTE_MODE_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -1143,8 +1147,95 @@ class HotspotManager:
         tmp.write_text(mode + "\n")
         os.chmod(tmp, 0o644)
         os.replace(tmp, self.ROUTE_MODE_FILE)
+        if manual:
+            state = self._read_json(self.VPN_STATE_FILE)
+            state.update({"auto_fallback": False, "fail": 0, "success": 0})
+            self._write_json(self.VPN_STATE_FILE, state, 0o600)
         self._apply_route_mode()
         return self.route_mode()
+
+    # ------------------------------------------------------- VPN watchdog
+    VPN_STATE_FILE = Path("/var/lib/lncc/vpn-watchdog.json")
+
+    def _proxy_mark(self) -> str | None:
+        """Find the fwmark whose policy route points at a TUN device."""
+        res = self.runner.run(["ip", "rule"], timeout=5)
+        if not res.ok:
+            return None
+        for line in res.stdout.splitlines():
+            m = re.search(r"fwmark (0x[0-9a-fA-F]+)/\S+ lookup (\d+)", line)
+            if not m:
+                continue
+            mark, table = m.group(1), m.group(2)
+            route = self.runner.run(["ip", "route", "show", "table", table], timeout=5)
+            if route.ok and re.search(r"^default .* dev tun\d+", route.stdout, re.MULTILINE):
+                return mark
+        return None
+
+    def _probe_vpn(self, mark: str, timeout: float = 5.0) -> bool:
+        """Real HTTP 204/200 check through the VPN mark (root helper)."""
+        try:
+            ip = socket.gethostbyname("connectivitycheck.gstatic.com")
+        except OSError:
+            ip = "1.1.1.1"
+        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_MARK, int(mark, 16))
+            sock.settimeout(timeout)
+            sock.connect((ip, 80))
+            sock.sendall(b"GET /generate_204 HTTP/1.1\r\n"
+                         b"Host: connectivitycheck.gstatic.com\r\n"
+                         b"User-Agent: LNCC-watchdog\r\nConnection: close\r\n\r\n")
+            data = sock.recv(256)
+            first = data.split(b"\r\n", 1)[0]
+            return b" 204 " in first or b" 200 " in first
+        except OSError:
+            return False
+        finally:
+            sock.close()
+
+    def _vpn_watchdog(self, probe: bool | None = None) -> dict[str, Any]:
+        """Auto-fallback to direct when the VPN path is down, and back when healthy.
+
+        Only touches the hotspot route mode; the host VPN is never changed.
+        """
+        nm = self.detect_nm_wifi()
+        if not ((nm and nm.get("mode") == "AP") or self.load_state().running):
+            return {"action": "skipped", "reason": "no_hotspot"}
+        mark = self._proxy_mark()
+        if not mark:
+            return {"action": "skipped", "reason": "no_vpn_mark"}
+        state = self._read_json(self.VPN_STATE_FILE)
+        fail = int(state.get("fail", 0))
+        success = int(state.get("success", 0))
+        auto = bool(state.get("auto_fallback", False))
+        mode = self.route_mode()["mode"]
+        healthy = self._probe_vpn(mark) if probe is None else bool(probe)
+        action = "none"
+        if healthy:
+            fail = 0
+            if mode == "direct" and auto:
+                success += 1
+                if success >= 3:
+                    self.set_route_mode("vpn", manual=False)
+                    auto = False
+                    success = 0
+                    action = "restored_vpn"
+        else:
+            success = 0
+            if mode == "vpn":
+                fail += 1
+                if fail >= 2:
+                    self.set_route_mode("direct", manual=False)
+                    auto = True
+                    fail = 0
+                    action = "fallback_direct"
+        self._write_json(self.VPN_STATE_FILE, {
+            "fail": fail, "success": success, "auto_fallback": auto,
+            "last_probe_ok": healthy, "last_probe_at": int(self.clock()),
+            "mark": mark,
+        }, 0o600)
+        return {"action": action, "healthy": healthy, "auto_fallback": auto, "mark": mark}
 
     # ---------------------------------------------------------------- status
     def status(self, include_secret: bool = False) -> dict[str, Any]:
@@ -1215,11 +1306,15 @@ class HotspotManager:
     def reconcile(self) -> dict[str, Any]:
         """Restart a desired hotspot after crash/reboot. Rate limited by caller."""
         self._apply_route_mode()
+        try:
+            watchdog = self._vpn_watchdog()
+        except Exception as exc:
+            watchdog = {"action": "error", "detail": str(exc)[:200]}
         state = self.load_state()
         settings = self._settings()
         if settings["desired_running"] and not (state.running and _pid_alive(state.hostapd_pid)):
             try:
-                return {"action": "restarted", **self.start()}
+                return {"action": "restarted", "watchdog": watchdog, **self.start()}
             except HotspotError as exc:
-                return {"action": "failed", "error": exc.code, "detail": str(exc)}
-        return {"action": "none", "running": state.running}
+                return {"action": "failed", "watchdog": watchdog, "error": exc.code, "detail": str(exc)}
+        return {"action": "none", "watchdog": watchdog, "running": state.running}
