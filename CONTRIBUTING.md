@@ -17,7 +17,7 @@ Thanks for wanting to improve Local Network Control Center!
 ## Development setup
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/local-network-control-center.git
+git clone https://github.com/sad44ra-code/local-network-control-center.git
 cd local-network-control-center
 python -m venv .venv
 .venv/bin/pip install -e '.[dev]'
