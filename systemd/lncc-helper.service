@@ -1,0 +1,23 @@
+[Unit]
+Description=LNCC privileged network helper
+Documentation=file:/opt/lncc/ARCHITECTURE.md
+After=network.target
+Before=lncc-web.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/lncc helper --config /etc/lncc/lncc.toml
+Restart=on-failure
+RestartSec=3
+RuntimeDirectory=lncc
+RuntimeDirectoryMode=0750
+# /var/lib/lncc is prepared by the installer (shared with the unprivileged web
+# service). Do not let systemd re-own it as a root service directory.
+# The helper deliberately keeps broad networking abilities (nftables, ip,
+# hostapd, dnsmasq, nmcli, sysctl) but only exposes a fixed allowlist of
+# operations over its Unix socket. NoNewPrivileges prevents setuid escalation.
+NoNewPrivileges=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}{{ t('bypass_title') }} · {{ t('app_name') }}{% endblock %}
+{% block page_title %}{{ t('bypass_title') }}{% endblock %}
+{% block page_sub %}{{ t('bypass_subtitle') }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="row" style="gap:10px">
+    <span class="brand-mark" style="color:var(--accent)"><svg width="18" height="18"><use href="#i-shield"></use></svg></span>
+    <div>
+      <h1>{{ t('bypass_title') }}</h1>
+      <p class="subtitle">{{ t('bypass_subtitle') }} · <span class="accent-text">{{ t('bypass_name') }}</span></p>
+    </div>
+  </div>
+  <div class="row">
+    <span class="pill" id="bypass-status-pill"><span class="dot"></span>—</span>
+    <button class="btn primary" id="bypass-toggle" disabled>
+      <svg><use href="#i-play"></use></svg><span>{{ t('start_bypass') }}</span>
+    </button>
+  </div>
+</div>
+
+<div id="bypass-warnings" class="stack" style="margin-bottom:16px"></div>
+
+<div class="grid grid-hero">
+  <section class="card hero-card">
+    <div class="row-between">
+      <div>
+        <div class="stat-label" style="margin-bottom:6px">{{ t('hiddify_status') }}</div>
+        <div class="stat-value" style="font-size:26px" id="bypass-state">—</div>
+        <div class="stat-sub" id="bypass-state-sub">—</div>
+      </div>
+      <button class="btn" id="bypass-refresh" disabled>
+        <svg><use href="#i-refresh"></use></svg>{{ t('update_subscription') }}
+      </button>
+    </div>
+    <div class="grid grid-3" style="gap:18px">
+      <div class="stat">
+        <div class="stat-label">{{ t('selected_config') }}</div>
+        <div style="font-weight:550;font-size:14px;overflow-wrap:anywhere" id="bypass-config">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">{{ t('latency') }}</div>
+        <div class="stat-value" style="font-size:22px" id="bypass-latency">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">{{ t('uptime') }}</div>
+        <div class="stat-value" style="font-size:22px" id="bypass-uptime">—</div>
+      </div>
+    </div>
+    <div class="banner info" id="bypass-note">
+      <svg><use href="#i-info"></use></svg>
+      <div>{{ t('bypass_inactive_note') }}</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><div class="card-title"><svg><use href="#i-activity"></use></svg><h2>{{ t('configuration') }}</h2></div></div>
+    <dl class="kv">
+      <dt>Hiddify CLI</dt><dd class="mono" id="env-cli">—</dd>
+      <dt>{{ t('hotspot') }}</dt><dd id="env-hotspot">—</dd>
+      <dt>Desktop app</dt><dd id="env-app">—</dd>
+      <dt>{{ t('subscription_missing').split('.')[0] }}</dt><dd id="env-subscription">—</dd>
+      <dt>Ports</dt><dd id="env-ports">—</dd>
+    </dl>
+    <div class="divider"></div>
+    <div class="faint" style="font-size:11.5px;line-height:1.6">
+      {{ t('bypass_active_note') }}
+    </div>
+  </section>
+</div>
+
+<section class="card section-gap">
+  <div class="card-head">
+    <div class="card-title"><svg><use href="#i-shield"></use></svg><h2>{{ t('hotspot_vpn_route') }}</h2></div>
+    <span class="pill" id="route-mode-pill"><span class="dot"></span>—</span>
+  </div>
+  <div class="row-between">
+    <div class="stack" style="gap:4px">
+      <div id="route-mode-text" class="muted" style="font-size:12.5px">—</div>
+      <div class="faint" style="font-size:11.5px">{{ t('hotspot_vpn_route_note') }}</div>
+    </div>
+    <div class="row">
+      <button class="btn" id="route-mode-vpn" disabled><svg><use href="#i-shield"></use></svg>{{ t('route_via_vpn') }}</button>
+      <button class="btn" id="route-mode-direct" disabled><svg><use href="#i-globe"></use></svg>{{ t('route_direct') }}</button>
+    </div>
+  </div>
+</section>
+
+<section class="card section-gap">
+  <div class="card-head">
+    <div class="card-title"><svg><use href="#i-signal"></use></svg><h2>{{ t('tested_configs') }}</h2></div>
+    <span class="card-hint">{{ t('data_source_note') }}</span>
+  </div>
+  <div class="table-wrap">
+    <table class="table responsive">
+      <thead><tr><th>{{ t('config_name') }}</th><th>{{ t('latency') }}</th><th>{{ t('result') }}</th><th>{{ t('details') }}</th></tr></thead>
+      <tbody id="bypass-tested-body">
+        <tr><td colspan="4" class="muted">{{ t('no_configs') }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/bypass.js?v={{ asset_version }}"></script>{% endblock %}

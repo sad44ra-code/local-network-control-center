@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}{{ t('hotspot_title') }} · {{ t('app_name') }}{% endblock %}
+{% block page_title %}{{ t('hotspot_title') }}{% endblock %}
+{% block page_sub %}{{ t('hotspot_subtitle') }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ t('hotspot_title') }}</h1>
+    <p class="subtitle">{{ t('hotspot_subtitle') }}</p>
+  </div>
+  <div class="row">
+    <span class="pill" id="hotspot-status-pill"><span class="dot"></span>—</span>
+    <button class="btn primary" id="hotspot-toggle" disabled>
+      <svg><use href="#i-play"></use></svg><span>{{ t('start_hotspot') }}</span>
+    </button>
+  </div>
+</div>
+
+<div id="hotspot-unavailable" class="banner warn hidden" style="margin-bottom:16px">
+  <svg><use href="#i-warning"></use></svg>
+  <div>
+    <div class="banner-title" id="hotspot-unavailable-title">{{ t('hotspot_unavailable_title') }}</div>
+    <div id="hotspot-unavailable-text"></div>
+  </div>
+</div>
+
+<div id="hotspot-nm" class="banner info hidden" style="margin-bottom:16px">
+  <svg><use href="#i-info"></use></svg>
+  <div>
+    <div class="banner-title" id="hotspot-nm-title"></div>
+    <div id="hotspot-nm-text"></div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn sm hidden" id="hs-resume-auto">{{ t('resume_automatic') }}</button>
+    </div>
+  </div>
+</div>
+
+<div id="hotspot-error" class="banner bad hidden" style="margin-bottom:16px">
+  <svg><use href="#i-warning"></use></svg>
+  <div><div class="banner-title">{{ t('last_error') }}</div><div id="hotspot-error-text"></div></div>
+</div>
+
+<div class="grid grid-3">
+  <section class="card">
+    <div class="stat">
+      <div class="stat-label"><svg width="13" height="13"><use href="#i-wifi"></use></svg>{{ t('ssid') }}</div>
+      <div class="stat-value" style="font-size:20px" id="hs-ssid">—</div>
+      <div class="stat-sub" id="hs-security">—</div>
+    </div>
+    <div class="divider"></div>
+    <div class="grid grid-2" style="gap:14px">
+      <div class="stat"><div class="stat-label">{{ t('clients') }}</div><div class="stat-value" style="font-size:20px" id="hs-clients">—</div></div>
+      <div class="stat"><div class="stat-label">{{ t('channel') }}</div><div class="stat-value" style="font-size:20px" id="hs-channel">—</div></div>
+    </div>
+    <div class="divider"></div>
+    <div class="row-between" style="font-size:12px">
+      <span class="faint">{{ t('uptime') }}</span><span class="num" id="hs-uptime">—</span>
+    </div>
+    <div class="row-between" style="font-size:12px;margin-top:6px">
+      <span class="faint">{{ t('interface') }}</span><span class="mono" id="hs-interface">—</span>
+    </div>
+    <div class="row-between" style="font-size:12px;margin-top:6px">
+      <span class="faint">{{ t('upstream') }}</span><span class="mono" id="hs-upstream">—</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><div class="card-title"><svg><use href="#i-edit"></use></svg><h2>{{ t('apply_settings') }}</h2></div></div>
+    <form id="hotspot-settings-form" class="stack" style="gap:14px">
+      <div class="field">
+        <label class="field-label" for="hs-ssid-input">{{ t('ssid') }}</label>
+        <input class="input" id="hs-ssid-input" name="ssid" maxlength="32" required>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label class="field-label" for="hs-security-input">{{ t('security') }}</label>
+          <select class="select" id="hs-security-input" name="security">
+            <option value="wpa2">{{ t('wpa2') }}</option>
+            <option value="wpa3">{{ t('wpa3') }}</option>
+            <option value="wpa2-wpa3">{{ t('wpa2wpa3') }}</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="hs-channel-input">{{ t('channel') }}</label>
+          <input class="input" id="hs-channel-input" name="channel" type="number" min="0" max="196" value="0">
+        </div>
+      </div>
+      <label class="switch"><input type="checkbox" id="hs-hidden-input" name="hidden"><span class="track"></span><span>{{ t('hidden') }}</span></label>
+      <div class="form-actions">
+        <button class="btn primary" type="submit" id="hs-save-settings" disabled>{{ t('save') }}</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><div class="card-title"><svg><use href="#i-key"></use></svg><h2>{{ t('password') }}</h2></div></div>
+    <div class="stat" style="margin-bottom:14px">
+      <div class="stat-value" style="font-size:22px;letter-spacing:.18em" id="hs-password-mask">••••••••</div>
+      <div class="stat-sub" id="hs-password-meta">—</div>
+    </div>
+    <div class="field" style="margin-bottom:12px">
+      <label class="field-label" for="hs-password-length">{{ t('password_length') }}</label>
+      <select class="select" id="hs-password-length">
+        <option>12</option><option selected>20</option><option>24</option><option>32</option><option>48</option>
+      </select>
+    </div>
+    <div class="stack" style="gap:8px">
+      <button class="btn primary btn-block" id="hs-generate" disabled><svg><use href="#i-refresh"></use></svg>{{ t('generate_password') }}</button>
+      <button class="btn btn-block" id="hs-manual" disabled><svg><use href="#i-edit"></use></svg>{{ t('change_password') }}</button>
+      <button class="btn btn-block" id="hs-qr" disabled><svg><use href="#i-qr"></use></svg>{{ t('show_qr') }}</button>
+    </div>
+    <div class="faint" style="font-size:11px;margin-top:12px;line-height:1.5">{{ t('password_hint') }}</div>
+  </section>
+</div>
+
+<section class="card section-gap">
+  <div class="card-head">
+    <div class="card-title"><svg><use href="#i-devices"></use></svg><h2>{{ t('clients') }}</h2></div>
+    <a class="btn sm ghost" href="/devices">{{ t('devices_title') }} <svg><use href="#i-arrow-right"></use></svg></a>
+  </div>
+  <div class="table-wrap">
+    <table class="table responsive">
+      <thead><tr><th>{{ t('device') }}</th><th>IP</th><th>MAC</th><th>{{ t('signal') }}</th><th>{{ t('traffic') }}</th></tr></thead>
+      <tbody id="hs-clients-body"><tr><td colspan="5" class="muted">{{ t('no_clients') }}</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<div class="banner info section-gap">
+  <svg><use href="#i-info"></use></svg>
+  <div>{{ t('reconcile_note') }}</div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/hotspot.js?v={{ asset_version }}"></script>{% endblock %}

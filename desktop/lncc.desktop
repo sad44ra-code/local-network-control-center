@@ -1,0 +1,26 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Local Network Control Center
+Name[fa]=مرکز کنترل شبکه محلی
+GenericName=Network Dashboard
+GenericName[fa]=داشبورد شبکه
+Comment=Manage your local network, hotspot and filtering bypass
+Comment[fa]=مدیریت شبکه محلی، هات‌اسپات و حالت عبور از فیلتر
+Exec=lncc-open
+TryExec=lncc-open
+Icon=lncc
+Terminal=false
+Categories=Network;System;Monitor;
+Keywords=network;dashboard;hotspot;wifi;hiddify;firewall;
+Actions=Stop;Restart;
+
+[Desktop Action Stop]
+Name=Stop dashboard service
+Name[fa]=توقف سرویس داشبورد
+Exec=lncc-open --stop
+
+[Desktop Action Restart]
+Name=Restart dashboard service
+Name[fa]=راه‌اندازی دوباره سرویس داشبورد
+Exec=lncc-open --restart

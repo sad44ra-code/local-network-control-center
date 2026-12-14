@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/YOUR_USERNAME/local-network-control-center/security/advisories/new
+    about: Report security issues privately, never in a public issue.
+  - name: Hiddify project
+    url: https://github.com/hiddify/hiddify-app
+    about: Problems with Hiddify itself belong in Hiddify's tracker.

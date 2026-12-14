@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block title %}{{ t('dashboard_title') }} · {{ t('app_name') }}{% endblock %}
+{% block page_title %}{{ t('dashboard_title') }}{% endblock %}
+{% block page_sub %}{{ t('dashboard_subtitle') }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ t('dashboard_title') }}</h1>
+    <p class="subtitle">{{ t('dashboard_subtitle') }}</p>
+  </div>
+  <div class="row">
+    <span class="pill live" id="live-pill"><span class="dot"></span>{{ t('live') }}</span>
+    <span class="faint" style="font-size:11.5px">{{ t('last_updated') }}: <span id="updated-at" class="num">—</span></span>
+  </div>
+</div>
+
+<div id="helper-banner" class="banner warn hidden" style="margin-bottom:16px">
+  <svg><use href="#i-warning"></use></svg>
+  <div>
+    <div class="banner-title">{{ t('helper_offline') }}</div>
+    <div>{{ t('helper_offline_hint') }} · {{ t('no_helper_data') }}</div>
+  </div>
+</div>
+
+<div class="grid grid-hero">
+  <section class="card hero-card">
+    <div class="hero-top">
+      <div>
+        <div class="row" style="margin-bottom:10px">
+          <span class="pill" id="net-status-pill"><span class="dot"></span>—</span>
+          <span class="pill" id="internet-pill"><span class="dot"></span>{{ t('internet') }}</span>
+        </div>
+        <div class="faint" style="font-size:11.5px;text-transform:uppercase;letter-spacing:.06em">{{ t('upstream') }}</div>
+        <div style="font-size:17px;font-weight:600;letter-spacing:-.02em" id="upstream-name">—</div>
+        <div class="muted" style="font-size:12px" id="upstream-meta">—</div>
+      </div>
+      <div class="stack" style="gap:4px;text-align:end">
+        <div class="faint" style="font-size:11px">{{ t('latency') }}</div>
+        <div class="num" style="font-size:20px;font-weight:600" id="latency-value">—</div>
+        <div class="faint" style="font-size:11px">{{ t('network_uptime') }}</div>
+        <div class="num" style="font-size:13px" id="net-uptime">—</div>
+      </div>
+    </div>
+    <div class="hero-speed">
+      <div>
+        <div class="speed-label"><svg width="13" height="13" style="color:var(--accent)"><use href="#i-download"></use></svg>{{ t('download') }}</div>
+        <div class="speed-value speed-down num" id="speed-down">—</div>
+      </div>
+      <div>
+        <div class="speed-label"><svg width="13" height="13" style="color:var(--info)"><use href="#i-upload"></use></svg>{{ t('upload') }}</div>
+        <div class="speed-value speed-up num" id="speed-up">—</div>
+      </div>
+      <div>
+        <div class="speed-label"><svg width="13" height="13"><use href="#i-clock"></use></svg>{{ t('system_uptime') }}</div>
+        <div class="num" style="font-size:18px;font-weight:550;padding-top:6px" id="system-uptime">—</div>
+      </div>
+    </div>
+    <div class="chart-box" style="height:120px">
+      <canvas id="speed-chart" aria-label="{{ t('live_traffic') }}"></canvas>
+    </div>
+    <div class="chart-legend">
+      <span class="legend-item"><span class="legend-swatch" style="background:#19c37d"></span>{{ t('download') }}</span>
+      <span class="legend-item"><span class="legend-swatch" style="background:#6fa8ff"></span>{{ t('upload') }}</span>
+    </div>
+  </section>
+
+  <div class="stack">
+    <section class="card">
+      <div class="stat">
+        <div class="stat-label">{{ t('connected_devices') }}</div>
+        <div class="stat-value" id="devices-count">—</div>
+        <div class="stat-sub" id="devices-sub">—</div>
+      </div>
+    </section>
+    <section class="card">
+      <div class="grid grid-2" style="gap:18px">
+        <div class="stat">
+          <div class="stat-label"><svg width="12" height="12"><use href="#i-download"></use></svg>{{ t('total_download') }}</div>
+          <div class="stat-value" style="font-size:20px" id="today-down">—</div>
+          <div class="stat-sub">{{ t('today') }}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label"><svg width="12" height="12"><use href="#i-upload"></use></svg>{{ t('total_upload') }}</div>
+          <div class="stat-value" style="font-size:20px" id="today-up">—</div>
+          <div class="stat-sub">{{ t('today') }}</div>
+        </div>
+      </div>
+      <div class="divider" style="margin:14px 0"></div>
+      <div class="row-between" style="font-size:11.5px;color:var(--faint)">
+        <span>{{ t('since_boot') }}</span>
+        <span class="num">↓ <span id="boot-down">—</span> · ↑ <span id="boot-up">—</span></span>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="grid grid-2 section-gap">
+  <section class="card">
+    <div class="card-head">
+      <div class="card-title"><svg><use href="#i-wifi"></use></svg><h2>{{ t('hotspot') }}</h2></div>
+      <a class="btn sm ghost" href="/hotspot">{{ t('details') }} <svg><use href="#i-arrow-right"></use></svg></a>
+    </div>
+    <div class="row-between">
+      <div class="stack" style="gap:4px">
+        <span class="pill" id="hotspot-pill"><span class="dot"></span>—</span>
+        <span class="muted" style="font-size:12px" id="hotspot-meta">—</span>
+      </div>
+      <div style="text-align:end">
+        <div class="stat-value" style="font-size:24px" id="hotspot-clients">—</div>
+        <div class="faint" style="font-size:11px">{{ t('clients') }}</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <div class="card-title"><svg><use href="#i-shield"></use></svg><h2>{{ t('bypass_mode') }}</h2></div>
+      <a class="btn sm ghost" href="/bypass">{{ t('details') }} <svg><use href="#i-arrow-right"></use></svg></a>
+    </div>
+    <div class="row-between">
+      <div class="stack" style="gap:4px">
+        <span class="pill" id="bypass-pill"><span class="dot"></span>—</span>
+        <span class="muted" style="font-size:12px" id="bypass-meta">—</span>
+      </div>
+      <div style="text-align:end">
+        <div class="stat-value" style="font-size:24px" id="bypass-latency">—</div>
+        <div class="faint" style="font-size:11px">{{ t('latency') }}</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<section class="card section-gap">
+  <div class="card-head">
+    <div class="card-title"><svg><use href="#i-activity"></use></svg><h2>{{ t('usage_history') }}</h2></div>
+    <div class="chip-group" id="usage-periods">
+      <button class="chip active" data-period="day">{{ t('day') }}</button>
+      <button class="chip" data-period="week">{{ t('week') }}</button>
+      <button class="chip" data-period="month">{{ t('month') }}</button>
+    </div>
+  </div>
+  <div class="grid grid-hero" style="gap:22px">
+    <div>
+      <div class="chart-box" style="height:170px"><canvas id="usage-chart" aria-label="{{ t('usage_history') }}"></canvas></div>
+      <div class="chart-legend" style="margin-top:6px">
+        <span class="legend-item"><span class="legend-swatch" style="background:#19c37d"></span>{{ t('download') }}</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#6fa8ff"></span>{{ t('upload') }}</span>
+      </div>
+    </div>
+    <div class="stack" style="gap:16px">
+      <div class="grid grid-2">
+        <div class="stat"><div class="stat-label">{{ t('download') }}</div><div class="stat-value" style="font-size:20px" id="usage-down">—</div></div>
+        <div class="stat"><div class="stat-label">{{ t('upload') }}</div><div class="stat-value" style="font-size:20px" id="usage-up">—</div></div>
+      </div>
+      <div>
+        <h3 style="margin-bottom:8px">{{ t('top_consumers') }}</h3>
+        <div class="list" id="top-consumers"><div class="skeleton" style="height:36px"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="grid grid-hero section-gap">
+  <section class="card">
+    <div class="card-head">
+      <div class="card-title"><svg><use href="#i-server"></use></svg><h2>{{ t('interfaces') }}</h2></div>
+      <span class="card-hint">{{ t('data_source_note') }}</span>
+    </div>
+    <div class="table-wrap">
+      <table class="table responsive">
+        <thead><tr><th>{{ t('interface') }}</th><th>{{ t('address') }}</th><th>{{ t('state') }}</th><th>{{ t('link_speed') }}</th></tr></thead>
+        <tbody id="iface-table-body">
+          <tr><td colspan="4"><div class="skeleton" style="height:14px"></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <div class="card-title"><svg><use href="#i-alert"></use></svg><h2>{{ t('recent_alerts') }}</h2></div>
+      <a class="btn sm ghost" href="/security">{{ t('view_all') }} <svg><use href="#i-arrow-right"></use></svg></a>
+    </div>
+    <div class="list" id="alerts-list">
+      <div class="skeleton" style="height:48px"></div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/dashboard.js?v={{ asset_version }}"></script>{% endblock %}

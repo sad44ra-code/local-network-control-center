@@ -1,0 +1,37 @@
+# Secrets and personal configuration
+config/lncc.toml
+config/lncc.local.toml
+*.secret
+session-secret
+admin-password-hash
+
+# Local runtime data
+var/
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+logs/
+*.log
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# Editor / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Generated archives
+*.zip
