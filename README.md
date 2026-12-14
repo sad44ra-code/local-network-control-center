@@ -1,5 +1,7 @@
 # Local Network Control Center (LNCC)
 
+[![CI](https://github.com/sad44ra-code/local-network-control-center/actions/workflows/ci.yml/badge.svg)](https://github.com/sad44ra-code/local-network-control-center/actions/workflows/ci.yml)
+
 **A local-first home network dashboard for Arch Linux + KDE Plasma.**
 When Filtering Bypass Mode is active the project is also branded **IranHotspotGuard**.
 
