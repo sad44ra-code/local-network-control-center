@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Convenience alias for administrative LNCC commands.
+exec lncc "$@"

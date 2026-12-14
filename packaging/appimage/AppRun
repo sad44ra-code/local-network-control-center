@@ -1,0 +1,140 @@
+#!/bin/bash
+# AppImage entry point for LNCC.
+#
+# This AppImage is an installer + launcher, not a fully portable GUI app:
+# LNCC needs a privileged helper and systemd units, so the first run installs
+# the project system-wide (with polkit/pkexec or a terminal) and later runs
+# simply open the dashboard.
+set -u
+
+APPDIR="${APPDIR:-$(cd -- "$(dirname -- "$(readlink -f "$0")")" && pwd)}"
+PROJECT="$APPDIR/usr/share/lncc"
+VERSION="1.2.0"
+URL="http://127.0.0.1:8787/"
+LOG="${XDG_CACHE_HOME:-$HOME/.cache}/lncc-appimage-install.log"
+
+notify() {
+  local title="$1" message="$2" urgency="${3:-normal}"
+  if command -v notify-send >/dev/null 2>&1; then
+    notify-send -u "$urgency" -a LNCC "$title" "$message" >/dev/null 2>&1 || true
+  elif command -v kdialog >/dev/null 2>&1; then
+    kdialog --title "$title" --passivepopup "$message" 6 >/dev/null 2>&1 || true
+  elif command -v zenity >/dev/null 2>&1; then
+    zenity --notification --text="$title: $message" >/dev/null 2>&1 || true
+  else
+    printf 'LNCC: %s: %s\n' "$title" "$message" >&2
+  fi
+}
+
+open_browser() {
+  if command -v firefox >/dev/null 2>&1; then
+    nohup firefox "$URL" >/dev/null 2>&1 &
+  elif command -v flatpak >/dev/null 2>&1 && flatpak info org.mozilla.firefox >/dev/null 2>&1; then
+    nohup flatpak run org.mozilla.firefox "$URL" >/dev/null 2>&1 &
+  elif command -v chromium >/dev/null 2>&1; then
+    nohup chromium "$URL" >/dev/null 2>&1 &
+  else
+    nohup xdg-open "$URL" >/dev/null 2>&1 &
+  fi
+}
+
+find_terminal() {
+  local term
+  for term in konsole kitty alacritty foot xterm gnome-terminal xfce4-terminal kgx; do
+    command -v "$term" >/dev/null 2>&1 && { echo "$term"; return 0; }
+  done
+  return 1
+}
+
+run_in_terminal() {
+  local term="$1" cmd="$2"
+  case "$term" in
+    konsole)          exec konsole -e bash -c "$cmd" ;;
+    kitty|alacritty|foot|xterm) exec "$term" -e bash -c "$cmd" ;;
+    gnome-terminal|kgx) exec "$term" -- bash -c "$cmd" ;;
+    xfce4-terminal)   exec xfce4-terminal -e "bash -c \"$cmd\"" ;;
+    *) return 1 ;;
+  esac
+}
+
+wait_for_dashboard() {
+  local i
+  for i in $(seq 1 40); do
+    if curl -fsS --max-time 1 "${URL%/}/healthz" >/dev/null 2>&1; then
+      return 0
+    fi
+    sleep 0.5
+  done
+  return 1
+}
+
+case "${1:-}" in
+  --version) echo "$VERSION"; exit 0 ;;
+  --check)
+    echo "LNCC AppImage $VERSION (installer + launcher)"
+    echo "APPDIR:   $APPDIR"
+    echo "PROJECT:  $PROJECT"
+    echo "project present: $([ -f "$PROJECT/pyproject.toml" ] && echo yes || echo no)"
+    echo "installed:       $([ -x /usr/local/bin/lncc-open ] && echo yes || echo no)"
+    echo "pkexec:          $(command -v pkexec || echo missing)"
+    echo "terminal:        $(find_terminal || echo missing)"
+    echo "browser opener:  $(command -v xdg-open || echo missing)"
+    exit 0 ;;
+  --help|-h)
+    cat <<EOF
+LNCC $VERSION AppImage
+
+  (no arguments)   install LNCC if needed, then open the dashboard
+  --check          print environment detection and exit
+  --version        print version
+  --help           this help
+
+The first run needs administrator approval (polkit/pkexec or a terminal)
+because LNCC installs a privileged helper and systemd units.
+EOF
+    exit 0 ;;
+esac
+
+# Already installed: just use the normal launcher.
+if [[ -x /usr/local/bin/lncc-open ]]; then
+  exec /usr/local/bin/lncc-open
+fi
+
+[[ -f "$PROJECT/pyproject.toml" ]] || { notify "LNCC" "The AppImage is incomplete (project files missing)." critical; exit 2; }
+
+# Prefer a terminal when one exists (visible progress), otherwise pkexec.
+TERM_BIN="$(find_terminal || true)"
+if [[ -n "$TERM_BIN" ]]; then
+  cmd="cd $(printf '%q' "$PROJECT") && ./scripts/install.sh --yes; echo; read -r -p 'Press Enter to close…' _"
+  run_in_terminal "$TERM_BIN" "$cmd" || true
+  exit 0
+fi
+
+if command -v pkexec >/dev/null 2>&1 && [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]; then
+  notify "LNCC" "Installing Local Network Control Center. Approve the administrator prompt…"
+  mkdir -p "$(dirname "$LOG")"
+  pkexec /usr/bin/bash "$PROJECT/scripts/install.sh" --yes 2>&1 | tee "$LOG"
+  rc=${PIPESTATUS[0]}
+  if [[ $rc -eq 0 ]]; then
+    notify "LNCC" "Installation complete. Opening the dashboard…"
+    systemctl --user start lncc-web.service >/dev/null 2>&1 || true
+    if wait_for_dashboard; then
+      open_browser
+    else
+      notify "LNCC" "The dashboard did not start. Check: systemctl --user status lncc-web" warning
+    fi
+  elif [[ $rc -eq 126 || $rc -eq 127 ]]; then
+    notify "LNCC" "Installation cancelled." warning
+  else
+    notify "LNCC" "Installation failed (exit $rc). Log: $LOG" critical
+    if command -v kdialog >/dev/null 2>&1; then
+      kdialog --title "LNCC" --error "Installation failed. See $LOG"
+    fi
+  fi
+  exit "$rc"
+fi
+
+notify "LNCC" "No terminal or pkexec found. Run this AppImage from a terminal, or install the ZIP with scripts/install.sh." critical
+echo "LNCC: no terminal/pkexec available." >&2
+echo "Run: $PROJECT/scripts/install.sh" >&2
+exit 1

@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# Desktop launcher for the LNCC dashboard.
+# Starts the user service when needed, prevents duplicate launchers, opens the
+# browser, and can stop or restart the service.
+set -u
+
+ACTION="open"
+for arg in "$@"; do
+  case "$arg" in
+    --stop) ACTION="stop" ;;
+    --restart) ACTION="restart" ;;
+    --status) ACTION="status" ;;
+    --open) ACTION="open" ;;
+    -h|--help)
+      echo "usage: lncc-open [--open|--stop|--restart|--status]"
+      exit 0 ;;
+  esac
+done
+
+URL="${LNCC_URL:-http://127.0.0.1:8787/}"
+SERVICE="lncc-web.service"
+RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp}"
+LOCK_FILE="$RUNTIME_DIR/lncc-launcher.lock"
+
+notify() {
+  local title="$1" message="$2" urgency="${3:-normal}"
+  if command -v notify-send >/dev/null 2>&1; then
+    notify-send -u "$urgency" -a "LNCC" "$title" "$message"
+  elif command -v kdialog >/dev/null 2>&1; then
+    kdialog --title "$title" --passivepopup "$message" 5 2>/dev/null || true
+  else
+    printf '%s: %s\n' "$title" "$message" >&2
+  fi
+}
+
+fail() {
+  notify "LNCC" "$1" critical
+  if command -v kdialog >/dev/null 2>&1; then
+    kdialog --title "LNCC" --error "$1" 2>/dev/null || true
+  fi
+  exit 1
+}
+
+# Single launcher instance for the "open" action. The lock is held for the
+# lifetime of this script. Stop/restart/status must always work.
+if [[ "$ACTION" == "open" ]] && command -v flock >/dev/null 2>&1; then
+  exec 9>"$LOCK_FILE"
+  if ! flock -n 9; then
+    notify "LNCC" "The launcher is already running."
+    exit 0
+  fi
+fi
+
+service_active() { systemctl --user is-active --quiet "$SERVICE"; }
+
+wait_for_dashboard() {
+  local i
+  for i in $(seq 1 40); do
+    if command -v curl >/dev/null 2>&1; then
+      curl -fsS --max-time 1 "${URL%/}/healthz" >/dev/null 2>&1 && return 0
+    else
+      # No curl: fall back to a plain TCP check via bash.
+      local host port
+      host=$(printf '%s' "$URL" | sed -E 's#^[a-z]+://([^/:]+).*#\1#')
+      port=$(printf '%s' "$URL" | sed -E 's#^[a-z]+://[^/:]+:?([0-9]*).*#\1#')
+      port=${port:-80}
+      (echo >"/dev/tcp/$host/$port") >/dev/null 2>&1 && return 0
+    fi
+    sleep 0.5
+  done
+  return 1
+}
+
+case "$ACTION" in
+  stop)
+    systemctl --user stop "$SERVICE" || fail "Could not stop the dashboard service."
+    notify "LNCC" "Dashboard service stopped."
+    ;;
+  restart)
+    systemctl --user restart "$SERVICE" || fail "Could not restart the dashboard service."
+    wait_for_dashboard || fail "Dashboard did not come back after restart."
+    notify "LNCC" "Dashboard service restarted."
+    ;;
+  status)
+    if service_active; then
+      notify "LNCC" "Dashboard service is running at $URL"
+    else
+      notify "LNCC" "Dashboard service is stopped."
+    fi
+    ;;
+  open)
+    if ! service_active; then
+      systemctl --user start "$SERVICE" || fail "Could not start $SERVICE. Is it installed? (systemctl --user status $SERVICE)"
+    fi
+    wait_for_dashboard || fail "Dashboard did not become ready at $URL"
+    xdg-open "$URL" >/dev/null 2>&1 || fail "Could not open a browser (xdg-open failed)."
+    ;;
+esac

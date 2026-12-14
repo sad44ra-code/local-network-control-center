@@ -1,0 +1,20 @@
+[Unit]
+Description=Local Network Control Center dashboard
+Documentation=file:/opt/lncc/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/lncc serve --config /etc/lncc/lncc.toml
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/var/lib/lncc
+UMask=0077
+
+[Install]
+WantedBy=default.target

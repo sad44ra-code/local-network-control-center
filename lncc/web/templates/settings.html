@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{{ t('settings_title') }} · {{ t('app_name') }}{% endblock %}
+{% block page_title %}{{ t('settings_title') }}{% endblock %}
+{% block page_sub %}{{ t('settings_subtitle') }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ t('settings_title') }}</h1>
+    <p class="subtitle">{{ t('settings_subtitle') }}</p>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <section class="card">
+    <div class="card-head"><div class="card-title"><svg><use href="#i-server"></use></svg><h2>{{ t('configuration') }}</h2></div></div>
+    <dl class="kv" id="settings-config">
+      <dt>{{ t('version') }}</dt><dd id="set-version">—</dd>
+      <dt>Dashboard</dt><dd class="mono" id="set-bind">—</dd>
+      <dt>{{ t('database') }}</dt><dd class="mono" id="set-db">—</dd>
+      <dt>{{ t('helper_socket') }}</dt><dd class="mono" id="set-socket">—</dd>
+      <dt>Tools</dt><dd class="mono" id="set-tools">—</dd>
+      <dt>{{ t('upstream_interface') }}</dt><dd class="mono" id="set-upstream">—</dd>
+      <dt>{{ t('hotspot_interface') }}</dt><dd class="mono" id="set-hotspot-iface">—</dd>
+      <dt>{{ t('subnet') }}</dt><dd class="mono" id="set-subnet">—</dd>
+      <dt>{{ t('dhcp_range') }}</dt><dd class="mono" id="set-dhcp">—</dd>
+      <dt>{{ t('data_retention') }}</dt><dd id="set-retention">—</dd>
+      <dt>{{ t('admin_password') }}</dt><dd id="set-admin-password">—</dd>
+    </dl>
+    <div class="divider"></div>
+    <div class="faint" style="font-size:11.5px">{{ t('admin_password_note') }}</div>
+  </section>
+
+  <div class="stack">
+    <section class="card">
+      <div class="card-head"><div class="card-title"><svg><use href="#i-globe"></use></svg><h2>{{ t('language') }}</h2></div></div>
+      <div class="row">
+        <a class="btn {% if lang == 'en' %}primary{% endif %}" href="?lang=en">English</a>
+        <a class="btn {% if lang == 'fa' %}primary{% endif %}" href="?lang=fa">فارسی</a>
+      </div>
+      <div class="faint" style="font-size:11.5px;margin-top:10px">{{ t('persian_hint') }}</div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><div class="card-title"><svg><use href="#i-lock"></use></svg><h2>{{ t('security') }}</h2></div></div>
+      <div class="stack" style="gap:10px;font-size:13px">
+        <div>{{ t('local_only_note') }}</div>
+        <div>{{ t('security_note') }}</div>
+        <div class="row">
+          <span class="pill {{ 'ok' if helper_running else 'warn' }}"><span class="dot"></span>{{ t('helper') }}: {{ t('running') if helper_running else t('stopped') }}</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><div class="card-title"><svg><use href="#i-info"></use></svg><h2>{{ t('about') }}</h2></div></div>
+      <div style="font-size:13px;color:var(--text-soft)">{{ t('about_text') }}</div>
+      <div class="divider"></div>
+      <dl class="kv">
+        <dt>{{ t('bypass_mode') }}</dt><dd>{{ t('bypass_name') }} · Hiddify</dd>
+        <dt>Platform</dt><dd>Arch Linux · KDE Plasma</dd>
+        <dt>{{ t('data_retention') }}</dt><dd id="set-retention-2">—</dd>
+      </dl>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/settings.js?v={{ asset_version }}"></script>{% endblock %}

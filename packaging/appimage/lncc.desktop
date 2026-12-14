@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=LNCC
+Name[fa]=مرکز کنترل شبکه محلی
+Comment=Install and open the Local Network Control Center dashboard
+Comment[fa]=نصب و باز کردن داشبورد مرکز کنترل شبکه محلی
+Exec=lncc
+Icon=lncc
+Terminal=false
+Categories=Network;System;
+Keywords=network;dashboard;hotspot;wifi;hiddify;
+X-AppImage-Version=1.2.0

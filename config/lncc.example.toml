@@ -1,0 +1,74 @@
+# LNCC example configuration
+# Copy to /etc/lncc/lncc.toml (mode 0640) and edit.
+# NEVER commit the real file: it can contain secrets.
+
+[server]
+bind = "127.0.0.1"
+port = 8787
+default_language = "en"
+# Generate with: sudo lncc set-password
+admin_password_hash = ""
+# Required if bind is not loopback: only these networks may manage the dashboard.
+allowed_management_cidrs = []
+session_hours = 12
+login_max_attempts = 8
+login_window_seconds = 300
+
+[paths]
+db_path = "/var/lib/lncc/lncc.db"
+helper_socket = "/run/lncc/helper.sock"
+state_dir = "/var/lib/lncc"
+hotspot_dir = "/etc/lncc/hotspot"
+backup_dir = "/etc/lncc/backups"
+oui_file = "/usr/share/hwdata/oui.txt"
+
+[hotspot]
+interface = "auto"
+upstream_interface = "auto"
+ssid = "LNCC-Hotspot"
+# Leave empty to auto-generate a strong password on first start.
+password = ""
+security = "wpa2"          # wpa2 | wpa3 | wpa2-wpa3
+channel = 0               # 0 = automatic (currently channel 6 for 2.4 GHz)
+country_code = "IR"
+subnet = "10.42.0.0/24"
+gateway = "10.42.0.1"
+dhcp_start = "10.42.0.100"
+dhcp_end = "10.42.0.200"
+lease_time = "12h"
+password_length = 20
+enabled_on_boot = false
+hidden = false
+
+[hiddify]
+# Path to a HiddifyCli/hiddify-core binary. Leave empty to search PATH.
+cli_path = ""
+# Subscription URL (share-link list) OR a single exported config file.
+subscription_url = ""
+config_path = ""
+work_dir = "/etc/lncc/hiddify"
+mixed_port = 12345
+web_port = 16756
+test_timeout_seconds = 20
+max_candidates = 10
+router_mode = true
+
+[monitoring]
+sample_interval_seconds = 2.0
+persist_interval_seconds = 10
+raw_retention_days = 30
+daily_retention_days = 365
+download_alert_mbps = 100
+upload_alert_mbps = 20
+device_daily_limit_gb = 50
+new_device_alerts = true
+config_change_alerts = true
+speed_history_points = 120
+
+[helper]
+# UIDs allowed to talk to the privileged helper socket.
+# The installer fills this with the dashboard user's UID.
+allowed_uids = [1000]
+socket_group = ""
+socket_mode = 0o660
+command_timeout_seconds = 30

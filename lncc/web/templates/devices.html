@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ t('devices_title') }} · {{ t('app_name') }}{% endblock %}
+{% block page_title %}{{ t('devices_title') }}{% endblock %}
+{% block page_sub %}{{ t('devices_subtitle') }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ t('devices_title') }}</h1>
+    <p class="subtitle">{{ t('devices_subtitle') }}</p>
+  </div>
+  <span class="pill" id="devices-count-pill"><span class="dot"></span>—</span>
+</div>
+
+<div class="banner info" style="margin-bottom:16px">
+  <svg><use href="#i-info"></use></svg>
+  <div>{{ t('mac_random_note') }}</div>
+</div>
+
+<div class="card">
+  <div class="filter-bar">
+    <div class="search-box">
+      <svg><use href="#i-search"></use></svg>
+      <input class="input" id="device-search" type="search" placeholder="{{ t('search') }}…" autocomplete="off">
+    </div>
+    <div class="chip-group" id="device-filters">
+      <button class="chip active" data-filter="all">{{ t('all') }}</button>
+      <button class="chip" data-filter="online">{{ t('filter_online') }}</button>
+      <button class="chip" data-filter="blocked">{{ t('filter_blocked') }}</button>
+      <button class="chip" data-filter="trusted">{{ t('filter_trusted') }}</button>
+      <button class="chip" data-filter="unknown">{{ t('filter_unknown') }}</button>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table responsive">
+      <thead>
+        <tr>
+          <th>{{ t('device') }}</th>
+          <th>{{ t('ip_address') }}</th>
+          <th>{{ t('mac_address') }}</th>
+          <th>{{ t('connection') }}</th>
+          <th>{{ t('traffic') }}</th>
+          <th>{{ t('state') }}</th>
+          <th>{{ t('actions') }}</th>
+        </tr>
+      </thead>
+      <tbody id="devices-body">
+        <tr><td colspan="7"><div class="skeleton" style="height:16px"></div></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div id="devices-empty" class="hidden"></div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/devices.js?v={{ asset_version }}"></script>{% endblock %}
